@@ -1,0 +1,334 @@
+<!DOCTYPE html>  
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>🔷 Volume Adventure — Number & Operator Tabs</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<style>
+body {
+  margin:0; font-family:Inter,Arial,sans-serif; background:#eef6fb; color:#122; overflow-x:hidden;
+}
+/* Level selection */
+#levelSelectBox {
+  position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
+  background:#fff; padding:20px; border-radius:12px; width:360px;
+  box-shadow:0 8px 30px rgba(10,20,40,0.12); text-align:center; z-index:60;
+}
+#levelSelectBox h2 { margin:0 0 14px 0; }
+#levelSelectBox button {
+  margin:8px 0; padding:10px 14px; width:80%; font-size:16px;
+  border-radius:8px; border:0; cursor:pointer; background:#0b79d0; color:#fff;
+}
+/* Game UI */
+#gameUI { display:none; width:90%; max-width:900px; margin:0 auto; padding-top:12px; position:relative; }
+/* Top buttons */
+#topButtons {
+  position:relative; display:flex; justify-content:flex-end; gap:10px; margin-bottom:10px;
+}
+#topButtons button {
+  padding:8px 10px; border-radius:8px; border:0; cursor:pointer; background:#fff;
+  box-shadow:0 4px 10px rgba(10,20,40,0.06);
+}
+/* Question Box */
+#questionBox {
+  background:#fff; padding:14px 18px; border-radius:10px;
+  box-shadow:0 6px 20px rgba(10,20,40,0.08);
+  display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between;
+  gap:8px;
+}
+#question { font-weight:600; font-size:18px; flex:1 1 60%; min-width:200px; }
+#answerInput { font-size:16px; padding:8px 10px; width:140px; border-radius:8px; border:2px solid #ccc; }
+#submitBtn, #hintBtn { padding:8px 10px; border-radius:8px; border:0; cursor:pointer; font-size:15px; }
+#submitBtn { background:#2ca14b; color:#fff; }
+#hintBtn { background:#ff9e2c; color:#fff; }
+#hintDisplay, #correctPopup { margin-top:6px; text-align:center; font-weight:600; }
+#hintDisplay { color:#b25400; }
+#correctPopup { color:#0a7a3a; display:none; font-size:20px; font-weight:700; animation:pop 0.5s ease; }
+/* Combined Numbers + Operators panel — 3 columns */
+#keypad {
+  position:absolute; top:200px; right:10px; display:grid;
+  grid-template-columns:50px 50px 50px; gap:6px; z-index:45;
+}
+#keypad button {
+  padding:6px 8px; border-radius:6px; border:0; background:#444; color:#fff; cursor:pointer; font-size:16px;
+}
+/* Progress / Level info */
+#controls { display:flex; justify-content:space-between; margin-top:10px; font-size:14px; color:#666; position:relative; z-index:40; }
+/* Shape container */
+#shapeCanvasWrapper {
+  width:280px; height:180px; margin:20px auto 40px auto;
+  background:#fff; border-radius:10px; border:1px solid #ddd;
+  box-shadow:0 4px 14px rgba(10,20,40,0.06);
+  display:flex; align-items:center; justify-content:center;
+}
+#shapeSVG { width:100%; height:100%; }
+/* Firework canvas */
+#fireworkCanvas{
+  position:absolute; top:0; left:0; width:100%; height:100%; pointer-events:none; z-index:50;
+}
+/* Animations */
+@keyframes pop{
+  0% {transform: scale(0.5); opacity:0;}
+  50% {transform: scale(1.3); opacity:1;}
+  100% {transform: scale(1); opacity:1;}
+}
+@media(max-width:900px){
+  #gameUI{ width:95%; }
+  #keypad{ top:250px; right:5px; }
+  #shapeCanvasWrapper{ width:90%; height:160px; }
+}
+</style>
+</head>
+<body>
+
+<!-- Level selection -->
+<div id="levelSelectBox">
+  <h2>Volume Adventure — Select Level</h2>
+  <div style="font-size:13px; color:#666; margin-bottom:8px;">
+    Enter answers as numbers or expressions (π, sqrt, ^). Press Enter to submit!
+  </div>
+  <button onclick="startGame(1)">Level 1 — Easy</button><br>
+  <button onclick="startGame(2)">Level 2 — Medium</button><br>
+  <button onclick="startGame(3)">Level 3 — Hard</button>
+</div>
+
+<!-- Game UI -->
+<div id="gameUI">
+
+  <!-- Top buttons -->
+  <div id="topButtons">
+    <button id="restartBtn">Restart</button>
+    <button id="homeBtn">Home</button>
+  </div>
+
+  <!-- Question Box -->
+  <div id="questionBox">
+    <div id="question">Question text</div>
+    <input id="answerInput" type="text" placeholder="Type answer">
+    <button id="submitBtn">Submit</button>
+    <button id="hintBtn">Hint</button>
+  </div>
+
+  <!-- Hint / Feedback -->
+  <div id="hintDisplay"></div>
+  <div id="correctPopup">✅ Correct!</div>
+
+  <!-- Combined Numbers + Operators -->
+  <div id="keypad">
+    <button onclick="insertOp('0')">0</button>
+    <button onclick="insertOp('1')">1</button>
+    <button onclick="insertOp('2')">2</button>
+    <button onclick="insertOp('3')">3</button>
+    <button onclick="insertOp('4')">4</button>
+    <button onclick="insertOp('5')">5</button>
+    <button onclick="insertOp('6')">6</button>
+    <button onclick="insertOp('7')">7</button>
+    <button onclick="insertOp('8')">8</button>
+    <button onclick="insertOp('9')">9</button>
+    <button onclick="insertOp('+')">+</button>
+    <button onclick="insertOp('-')">-</button>
+    <button onclick="insertOp('*')">*</button>
+    <button onclick="insertOp('/')">/</button>
+    <button onclick="insertOp('(')">(</button>
+    <button onclick="insertOp(')')">)</button>
+    <button onclick="insertOp('^')">^</button>
+    <button onclick="insertOp('π')">π</button>
+    <button onclick="insertOp('sqrt()')">√</button>
+  </div>
+
+  <!-- Progress Info -->
+  <div id="controls">
+    <div id="levelLabel">Level: —</div>
+    <div id="qIndex">Question 0 / 10</div>
+  </div>
+
+  <!-- Shape Diagram -->
+  <div id="shapeCanvasWrapper">
+    <div id="shapeSVG" aria-hidden="true"></div>
+  </div>
+
+  <!-- Firework Canvas -->
+  <canvas id="fireworkCanvas"></canvas>
+
+</div>
+
+<script>
+const levelSelectBox = document.getElementById('levelSelectBox');
+const gameUI = document.getElementById('gameUI');
+const questionEl = document.getElementById('question');
+const answerInput = document.getElementById('answerInput');
+const submitBtn = document.getElementById('submitBtn');
+const hintBtn = document.getElementById('hintBtn');
+const hintDisplay = document.getElementById('hintDisplay');
+const correctPopup = document.getElementById('correctPopup');
+const shapeSVGdiv = document.getElementById('shapeSVG');
+const qIndexEl = document.getElementById('qIndex');
+const levelLabel = document.getElementById('levelLabel');
+const restartBtn = document.getElementById('restartBtn');
+const homeBtn = document.getElementById('homeBtn');
+const fireworkCanvas = document.getElementById('fireworkCanvas');
+const ctx = fireworkCanvas.getContext('2d');
+fireworkCanvas.width = window.innerWidth;
+fireworkCanvas.height = window.innerHeight;
+
+let difficultyLevel = 1;
+let questions = [], cur = 0;
+
+// Input & Keypad
+function insertOp(op){
+  const start = answerInput.selectionStart;
+  const end = answerInput.selectionEnd;
+  const val = answerInput.value;
+  answerInput.value = val.substring(0,start)+op+val.substring(end);
+  answerInput.focus();
+  if(op.includes('()')) answerInput.selectionStart = answerInput.selectionEnd = start+5;
+  else answerInput.selectionStart = answerInput.selectionEnd = start+op.length;
+}
+answerInput.addEventListener('keydown', (e)=>{ if(e.key==='Enter'){ submitBtn.click(); } });
+
+// Normalize & Eval
+function normalizeAndEval(expr){
+  if(typeof expr !== 'string') return NaN;
+  const t = expr.replace(/\s+/g,'').replace(/\^/g,'**').replace(/π|PI|Pi/g,'Math.PI').replace(/√/g,'Math.sqrt').replace(/sqrt\(/gi,'Math.sqrt(');
+  try{ return Function('"use strict";return ('+t+')')(); } catch(e){ return NaN; }
+}
+
+// Firework
+let particles=[];
+function launchFirework(x,y){
+  for(let i=0;i<30;i++){ particles.push({x:x, y:y, vx:(Math.random()-0.5)*5, vy:(Math.random()-0.5)*5, alpha:1}); }
+  requestAnimationFrame(updateParticles);
+}
+function updateParticles(){
+  ctx.clearRect(0,0,fireworkCanvas.width, fireworkCanvas.height);
+  let alive=false;
+  particles.forEach(p=>{ p.x+=p.vx; p.y+=p.vy; p.alpha-=0.02; if(p.alpha>0){ alive=true; ctx.fillStyle=`rgba(255,${Math.floor(Math.random()*255)},0,${p.alpha})`; ctx.beginPath(); ctx.arc(p.x,p.y,3,0,Math.PI*2); ctx.fill(); }});
+  particles = particles.filter(p=>p.alpha>0);
+  if(alive) requestAnimationFrame(updateParticles);
+}
+
+// Progress
+function randInt(min,max){ return Math.floor(Math.random()*(max-min+1))+min; }
+function updateProgress(){
+  qIndexEl.textContent = `Question ${Math.min(cur+1,10)} / 10`;
+  levelLabel.textContent = `Level ${difficultyLevel}`;
+}
+
+// =================== Improved 3D Shape SVGs (Full Update) ===================
+const scale = 15; // scale factor
+
+function svgRectPrism(l,w,h){
+  const L = l*scale, W = w*scale, H = h*scale;
+  return `<svg viewBox="0 0 220 180" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="50,30 ${50+L},30 ${50+L+20},${30+W} ${50+20},${30+W}" fill="#9ae" stroke="#234"/>
+    <polygon points="${50+20},${30+W} ${50+L+20},${30+W} ${50+L+20},${30+W+H} ${50+20},${30+W+H}" fill="#8bd" stroke="#234"/>
+    <polygon points="50,30 ${50+20},${30+W} ${50+20},${30+W+H} 50,${30+H}" fill="#7ac" stroke="#234"/>
+    <text x="5" y="175" font-size="12">l=${l}, w=${w}, h=${h}</text>
+  </svg>`;
+}
+
+// ====== Updated Cylinder with top ellipse above body ======
+function svgCylinder(r,h){
+  const rx = r*scale, ry = r*scale/3;
+  const rectHeight = h*scale;
+  const cx = 110, cy = 40;
+
+  return `<svg viewBox="0 0 220 180" xmlns="http://www.w3.org/2000/svg">
+    <!-- Cylinder body -->
+    <rect x="${cx-rx}" y="${cy}" width="${2*rx}" height="${rectHeight}" fill="#8bd" stroke="#234"/>
+    <!-- Bottom full ellipse -->
+    <ellipse cx="${cx}" cy="${cy+rectHeight}" rx="${rx}" ry="${ry}" fill="#7ac" stroke="#234"/>
+    <!-- Top full ellipse above body -->
+    <ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="#7ac" stroke="#234"/>
+    <text x="5" y="175" font-size="12">r=${r}, h=${h}</text>
+  </svg>`;
+}
+
+function svgCone(r,h){
+  const rx = r*scale, ry = r*scale/3;
+  const apexX = 110, apexY = 20;
+  const baseY = apexY + h*scale;
+  return `<svg viewBox="0 0 220 180" xmlns="http://www.w3.org/2000/svg">
+    <ellipse cx="${apexX}" cy="${baseY}" rx="${rx}" ry="${ry}" fill="#7ac" stroke="#234"/>
+    <polygon points="${apexX},${apexY} ${apexX-rx},${baseY} ${apexX+rx},${baseY}" fill="#9ae" stroke="#234"/>
+    <text x="5" y="175" font-size="12">r=${r}, h=${h}</text>
+  </svg>`;
+}
+
+function svgPyramid(b,h){
+  const B = b*scale, apexY = 20, baseY = apexY + h*scale;
+  const leftX = 110 - B/2, rightX = 110 + B/2;
+  return `<svg viewBox="0 0 220 180" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="${leftX},${baseY} ${rightX},${baseY} 110,${apexY}" fill="#9ae" stroke="#234"/>
+    <polygon points="110,${apexY} ${leftX},${baseY} 110,${baseY}" fill="#8bd" stroke="#234"/>
+    <polygon points="110,${apexY} 110,${baseY} ${rightX},${baseY}" fill="#7ac" stroke="#234"/>
+    <text x="5" y="175" font-size="12">b=${b}, h=${h}</text>
+  </svg>`;
+}
+
+function renderShape(shape){
+  if(!shape) return;
+  let svg='';
+  if(shape.type==='rectPrism') svg=svgRectPrism(shape.l, shape.w, shape.h);
+  else if(shape.type==='cylinder') svg=svgCylinder(shape.r, shape.h);
+  else if(shape.type==='cone') svg=svgCone(shape.r, shape.h);
+  else if(shape.type==='pyramid') svg=svgPyramid(shape.b, shape.h);
+  shapeSVGdiv.innerHTML=svg;
+}
+
+// Generate Questions
+function genQuestionForLevel(level){
+  if(level===1){
+    const l=randInt(2,5), w=randInt(2,5), h=randInt(2,5);
+    return {q:`Volume of rectangular prism with l=${l}, w=${w}, h=${h}?`, answer:l*w*h, formula:'V=l*w*h', shape:{type:'rectPrism', l,w,h}};
+  } else if(level===2){
+    const r=randInt(2,5), h=randInt(4,8);
+    return {q:`Volume of cylinder with r=${r} and h=${h}?`, answer:Math.PI*r*r*h, formula:'V=π*r²*h', shape:{type:'cylinder', r, h}};
+  } else {
+    const type=Math.random()<0.5?'rectPrism':'cone';
+    if(type==='rectPrism'){
+      const l=randInt(2,6), w=randInt(2,5), h=randInt(3,7);
+      return {q:`Volume of rectangular prism with l=${l}, w=${w}, h=${h}?`, answer:l*w*h, formula:'V=l*w*h', shape:{type:'rectPrism', l,w,h}};
+    } else {
+      const r=randInt(2,5), h=randInt(4,8);
+      return {q:`Volume of cone with r=${r} and h=${h}?`, answer:(1/3)*Math.PI*r*r*h, formula:'V=1/3π*r²*h', shape:{type:'cone', r,h}};
+    }
+  }
+}
+
+function generateQuestions(level){ const qs=[]; for(let i=0;i<10;i++) qs.push(genQuestionForLevel(level)); return qs; }
+function startGame(level){
+  difficultyLevel=level; levelSelectBox.style.display='none'; gameUI.style.display='block';
+  cur=0; questions=generateQuestions(level); updateProgress(); loadQuestion();
+}
+function loadQuestion(){
+  if(cur>=questions.length){ alert("🎉 All questions completed!"); return; }
+  const q = questions[cur];
+  questionEl.textContent = q.q;
+  hintDisplay.textContent='';
+  correctPopup.style.display='none';
+  answerInput.value='';
+  renderShape(q.shape);
+}
+
+submitBtn.addEventListener('click', ()=>{
+  const userVal = answerInput.value.trim();
+  const correctVal = questions[cur].answer;
+  const userEval = normalizeAndEval(userVal);
+  if(Math.abs(userEval-correctVal)/Math.max(1,correctVal)<0.01){
+    correctPopup.style.display='block';
+    launchFirework(window.innerWidth/2, window.innerHeight/3);
+    cur++; updateProgress(); setTimeout(loadQuestion,600);
+  } else { hintDisplay.textContent='❌ Try again!'; }
+});
+
+hintBtn.addEventListener('click', ()=>{
+  hintDisplay.textContent = '💡 Formula: '+questions[cur].formula;
+});
+
+restartBtn.addEventListener('click', ()=>{ startGame(difficultyLevel); });
+homeBtn.addEventListener('click', ()=>{ gameUI.style.display='none'; levelSelectBox.style.display='block'; });
+</script>
+
+</body>
+</html>
